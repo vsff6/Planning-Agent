@@ -1,0 +1,6 @@
+APPROVED SCHEDULE — Agent priority
+Exported : 2026-04-02 11:08
+Orders   : 26
+Late     : 2 (7.7%)
+Throughput: 42,023 kg
+Changeover: 780 min

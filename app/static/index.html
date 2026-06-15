@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProdCore.AI – Intelligent Production Scheduling</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0A0E1A;
+    --surface:   #111827;
+    --surface2:  #1F2937;
+    --border:    #374151;
+    --border2:   #4B5563;
+    --text:      #F3F4F6;
+    --muted:     #9CA3AF;
+    --dim:       #374151;
+    --primary:      #10B981;
+    --primary-dim:  #064E3B;
+    --primary-glow: rgba(16, 185, 129, 0.25);
+    --accent:      #14B8A6;
+    --accent-dim:  #042F2E;
+    --accent-glow: rgba(20, 184, 166, 0.25);
+    --amber:     #F59E0B;
+    --amber-dim: #451A03;
+    --red:       #EF4444;
+    --red-dim:   #450A0A;
+    --blue:      #3B82F6;
+    --blue-dim:  #1E3A8A;
+    --green:     #10B981;
+    --green-dim: #064E3B;
+    --teal:      #14B8A6;
+    --teal-dim:  #042F2E;
+    --font: 'Inter', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; font-size: 13px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  header { display: flex; align-items: center; gap: 24px; padding: 0 24px; height: 64px; background: linear-gradient(180deg, var(--surface) 0%, #0F1419 100%); border-bottom: 1px solid var(--border); flex-shrink: 0; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
+  .logo { font-family: var(--font); font-size: 20px; font-weight: 800; letter-spacing: -0.02em; background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; white-space: nowrap; display: flex; align-items: center; gap: 10px; }
+  .logo::before { content: '◆'; font-size: 16px; color: var(--primary); -webkit-text-fill-color: var(--primary); }
+  .logo span { color: var(--muted); font-weight: 500; font-size: 14px; -webkit-text-fill-color: var(--muted); }
+  .header-divider { width: 1px; height: 32px; background: var(--border); }
+  .header-meta { color: var(--muted); font-family: var(--font); font-size: 11px; font-weight: 600; letter-spacing: 0.02em; }
+  .header-kpis { display: flex; gap: 8px; margin-left: auto; }
+  .kpi-chip { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 20px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); min-width: 110px; cursor: default; transition: all 0.2s; position: relative; }
+  .kpi-chip:hover { border-color: var(--primary); background: var(--surface); transform: translateY(-1px); box-shadow: 0 4px 12px var(--primary-glow); }
+  .kpi-label { font-family: var(--font); font-size: 9px; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; }
+  .kpi-value { font-family: var(--font); font-size: 18px; font-weight: 800; color: var(--text); line-height: 1.2; margin-top: 4px; }
+  .kpi-value.warn { color: var(--amber); }
+  .kpi-value.good { color: var(--primary); }
+  .kpi-value.bad  { color: var(--red);  }
+  .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-left: 16px; transition: all 0.3s; flex-shrink: 0; }
+  .conn-dot.online  { background: var(--primary); box-shadow: 0 0 12px var(--primary), 0 0 4px var(--primary); animation: pulse-glow 2s infinite; }
+  .conn-dot.offline { background: var(--red); }
+  .workbench { display: grid; grid-template-columns: 260px 1fr 380px; flex: 1; overflow: hidden; }
+  .panel-left { background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+  .panel-section { padding: 16px 18px; border-bottom: 1px solid var(--border); }
+  .panel-title { font-family: var(--sans); font-size: 11px; font-weight: 700; color: var(--primary); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .panel-title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border) 0%, transparent 100%); }
+  .lines-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .line-chip { padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface2); cursor: pointer; transition: all 0.2s; }
+  .line-chip:hover { border-color: var(--primary); background: var(--bg); transform: translateY(-1px); }
+  .line-chip.available { border-color: var(--border); }
+  .line-chip.maintenance { border-color: var(--amber); background: var(--amber-dim); }
+  .line-chip.down { border-color: var(--red); background: var(--red-dim); }
+  .line-id { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--text); display: flex; align-items: center; justify-content: space-between; }
+  .line-status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .line-chip.maintenance .line-status-dot { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+  .line-chip.down .line-status-dot { background: var(--red); box-shadow: 0 0 6px var(--red); }
+  .line-cap { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 4px; font-weight: 500; }
+  .inv-scroll { flex: 1; overflow-y: auto; padding: 16px 18px; }
+  .inv-item { padding: 10px 12px; border-radius: 6px; margin-bottom: 6px; border-left: 3px solid var(--border); background: var(--surface2); transition: all 0.2s; }
+  .inv-item:hover { background: var(--bg); transform: translateX(2px); }
+  .inv-item.critical { border-color: var(--red); background: var(--red-dim); }
+  .inv-item.warning  { border-color: var(--amber); background: var(--amber-dim); }
+  .inv-prod { font-family: var(--mono); font-size: 11px; color: var(--text); font-weight: 600; }
+  .inv-detail { font-size: 10px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+  .inv-bar { height: 3px; background: var(--border); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  .inv-fill { height: 100%; border-radius: 2px; background: var(--primary); transition: width 0.5s; }
+  .inv-fill.low { background: var(--amber); }
+  .inv-fill.critical-fill { background: var(--red); }
+  .disruption-list { padding: 0 18px 12px; }
+  .disruption-tag { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 6px; margin-bottom: 4px; background: var(--red-dim); border: 1px solid var(--red); font-family: var(--mono); font-size: 10px; color: var(--red); letter-spacing: 0.04em; font-weight: 600; }
+  .disruption-tag::before { content: '⚠'; font-size: 12px; }
+  .panel-center { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+  .scenario-bar { display: flex; align-items: center; gap: 6px; padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
+  .scenario-tab { padding: 8px 18px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; font-family: var(--sans); font-size: 12px; font-weight: 600; transition: all 0.2s; display: flex; align-items: center; gap: 10px; }
+  .scenario-tab:hover { color: var(--text); border-color: var(--primary); background: var(--bg); }
+  .scenario-tab.active { background: var(--primary-dim); border-color: var(--primary); color: var(--primary); box-shadow: 0 0 12px var(--primary-glow); }
+  .scenario-tab.best { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+  .tab-score { font-size: 10px; padding: 2px 8px; border-radius: 4px; background: var(--surface2); color: var(--muted); font-family: var(--mono); font-weight: 600; }
+  .scenario-tab.active .tab-score, .scenario-tab.best .tab-score { background: transparent; }
+  .run-btn { margin-left: auto; padding: 10px 24px; border-radius: 6px; background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%); border: none; color: white; font-family: var(--font); font-size: 12px; font-weight: 800; cursor: pointer; letter-spacing: 0.02em; transition: all 0.2s; box-shadow: 0 2px 8px var(--primary-glow); }
+  .run-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px var(--primary-glow); }
+  .run-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .schedule-scroll { flex: 1; overflow: auto; }
+  .schedule-table { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 12px; }
+  .schedule-table th { position: sticky; top: 0; z-index: 2; padding: 12px 16px; text-align: left; background: var(--surface); color: var(--muted); font-weight: 700; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 2px solid var(--border); white-space: nowrap; }
+  .schedule-table td { padding: 12px 16px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .schedule-table tr:hover td { background: var(--surface2); }
+  .schedule-table tr.late td { background: var(--red-dim); }
+  .schedule-table tr.late:hover td { background: #5A0A0A; }
+  .priority-badge { display: inline-block; padding: 3px 10px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; }
+  .priority-badge.High   { background: var(--red-dim);   color: var(--red);   border: 1px solid var(--red); }
+  .priority-badge.Medium { background: var(--amber-dim); color: var(--amber); border: 1px solid var(--amber); }
+  .priority-badge.Low    { background: var(--surface2);  color: var(--muted); border: 1px solid var(--border); }
+  .priority-badge.Rush   { background: var(--red-dim);   color: var(--red);   border: 1px solid var(--red); animation: pulse 1.5s infinite; }
+  .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+  .status-badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; }
+  .status-badge.ontime { color: var(--primary); }
+  .status-badge.ontime::before { background: var(--primary); box-shadow: 0 0 4px var(--primary); }
+  .status-badge.late   { color: var(--red); }
+  .status-badge.late::before   { background: var(--red); box-shadow: 0 0 4px var(--red); }
+  .family-tag { font-size: 10px; padding: 3px 8px; border-radius: 4px; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); font-family: var(--mono); font-weight: 600; }
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 300px; color: var(--muted); gap: 12px; }
+  .empty-icon { font-size: 48px; opacity: 0.3; }
+  .empty-label { font-family: var(--sans); font-size: 14px; font-weight: 600; letter-spacing: 0.02em; }
+  .util-row { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0; overflow-x: auto; }
+  .util-item { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 70px; }
+  .util-label { font-family: var(--mono); font-size: 10px; color: var(--muted); font-weight: 600; }
+  .util-bar-wrap { width: 100%; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .util-bar-fill { height: 100%; border-radius: 3px; background: var(--primary); transition: width 0.6s; }
+  .util-bar-fill.med { background: var(--amber); }
+  .util-bar-fill.hi  { background: var(--red); }
+  .util-pct { font-family: var(--mono); font-size: 10px; color: var(--text); font-weight: 600; }
+  .panel-right { display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--border); overflow: hidden; }
+  .chat-header { padding: 16px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; flex-shrink: 0; background: linear-gradient(180deg, var(--surface) 0%, #0F1419 100%); }
+  .chat-title { font-family: var(--sans); font-size: 12px; color: var(--text); letter-spacing: 0.02em; font-weight: 700; }
+  .agent-badge { margin-left: auto; padding: 4px 12px; border-radius: 4px; background: var(--primary-dim); border: 1px solid var(--primary); font-family: var(--font); font-size: 9px; color: var(--primary); letter-spacing: 0.08em; font-weight: 800; box-shadow: 0 0 8px var(--primary-glow); }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 100%; padding: 12px 14px; border-radius: 8px; line-height: 1.6; font-size: 13px; animation: fadeIn 0.3s ease; }
+  .msg.system { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); font-family: var(--mono); font-size: 11px; display: flex; align-items: center; gap: 8px; }
+  .msg.user { background: var(--primary-dim); border: 1px solid var(--primary); color: var(--text); align-self: flex-end; max-width: 85%; font-weight: 500; }
+  .msg.agent { background: var(--surface2); border: 1px solid var(--border); color: var(--text); }
+  .msg.thinking { background: transparent; border: 1px dashed var(--border); color: var(--muted); font-family: var(--mono); font-size: 11px; display: flex; align-items: center; gap: 10px; }
+  .msg.success { background: var(--primary-dim); border: 1px solid var(--primary); color: var(--primary); font-weight: 700; }
+  .msg.error   { background: var(--red-dim);  border: 1px solid var(--red);  color: var(--red); }
+  .node-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-family: var(--mono); font-size: 9px; font-weight: 700; margin-bottom: 6px; letter-spacing: 0.06em; }
+  .node-tag.orchestrator { background: var(--blue-dim);   color: var(--blue);  border: 1px solid var(--blue); }
+  .node-tag.planner      { background: var(--teal-dim);   color: var(--teal);  border: 1px solid var(--teal); }
+  .node-tag.disruption   { background: var(--red-dim);    color: var(--red);   border: 1px solid var(--red); }
+  .node-tag.evaluator    { background: var(--amber-dim);  color: var(--amber); border: 1px solid var(--amber); }
+  .msg-text { white-space: pre-wrap; word-break: break-word; }
+  .msg-text strong { font-weight: 700; color: var(--primary); }
+  .spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--muted); border-top-color: var(--primary); animation: spin 0.7s linear infinite; }
+  .quick-actions { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 6px; flex-shrink: 0; }
+  .qa-btn { padding: 8px 14px; border-radius: 6px; font-family: var(--sans); font-size: 11px; font-weight: 600; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); cursor: pointer; transition: all 0.2s; letter-spacing: 0.02em; }
+  .qa-btn:hover { color: var(--text); border-color: var(--primary); background: var(--bg); }
+  .qa-btn.primary { border-color: var(--primary); color: var(--primary); background: var(--primary-dim); }
+  .qa-btn.primary:hover { box-shadow: 0 2px 8px var(--primary-glow); }
+  .qa-btn.danger  { border-color: var(--red);  color: var(--red);  background: var(--red-dim); }
+  .qa-btn.danger:hover { box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3); }
+  .chat-input-wrap { padding: 14px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-shrink: 0; background: var(--surface); }
+  .chat-input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; color: var(--text); font-family: var(--sans); font-size: 13px; outline: none; transition: all 0.2s; resize: none; height: 40px; }
+  .chat-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
+  .chat-input::placeholder { color: var(--muted); }
+  .send-btn { padding: 10px 20px; border-radius: 6px; background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%); border: none; color: white; font-family: var(--font); font-size: 12px; font-weight: 800; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+  .send-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px var(--primary-glow); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+  @keyframes spin    { to { transform: rotate(360deg); } }
+  @keyframes pulse   { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+  @keyframes fadeIn  { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes pulse-glow { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+  .clock { font-family: var(--mono); font-size: 13px; color: var(--muted); font-weight: 600; }
+  .view-toggle { display:flex; gap:4px; margin-right:12px; }
+  .view-btn { padding:6px 14px; border-radius:6px; border:1px solid var(--border); background:transparent; color:var(--muted); cursor:pointer; font-family:var(--sans); font-size:11px; font-weight:700; transition:all 0.2s; }
+  .view-btn.active { background:var(--primary-dim); border-color:var(--primary); color:var(--primary); box-shadow: 0 0 8px var(--primary-glow); }
+  .gantt-wrap { flex:1; overflow:auto; padding:16px 20px; }
+  .gantt-container { position:relative; min-width:900px; }
+  .gantt-header { display:flex; margin-left:70px; margin-bottom:6px; border-bottom:2px solid var(--border); padding-bottom:6px; }
+  .gantt-tick { flex:1; font-family:var(--mono); font-size:10px; color:var(--muted); text-align:center; font-weight:600; }
+  .gantt-row { display:flex; align-items:center; height:48px; margin-bottom:4px; position:relative; }
+  .gantt-label { width:70px; font-family:var(--mono); font-size:12px; color:var(--text); flex-shrink:0; padding-right:12px; text-align:right; font-weight:700; }
+  .gantt-lane { flex:1; height:100%; background:var(--surface2); border-radius:6px; position:relative; overflow:visible; border:1px solid var(--border); transition:all 0.2s; }
+  .gantt-lane.drag-over { border-color:var(--primary); background:var(--primary-dim); box-shadow: 0 0 12px var(--primary-glow); }
+  .gantt-lane.drag-invalid { border-color:var(--red); background:var(--red-dim); }
+  .gantt-maint { position:absolute; top:0; height:100%; background:repeating-linear-gradient(45deg,transparent,transparent 4px,rgba(245,158,11,0.2) 4px,rgba(245,158,11,0.2) 8px); border-left:2px solid var(--amber); border-right:2px solid var(--amber); pointer-events:none; border-radius:4px; }
+  .gantt-task { position:absolute; top:5px; height:38px; border-radius:6px; cursor:grab; display:flex; align-items:center; padding:0 10px; font-family:var(--sans); font-size:11px; font-weight:700; border:2px solid transparent; transition:all 0.2s; user-select:none; overflow:hidden; white-space:nowrap; box-sizing:border-box; }
+  .gantt-task:hover { transform: translateY(-2px); z-index:10; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
+  .gantt-task.dragging { opacity:0.4; cursor:grabbing; }
+  .gantt-task.late { border-style:dashed !important; }
+  .gantt-task-label { overflow:hidden; text-overflow:ellipsis; }
+  .fam-Paint    { background:#064E3B; border-color:#10B981; color:#6EE7B7; }
+  .fam-Primer   { background:#042F2E; border-color:#14B8A6; color:#5EEAD4; }
+  .fam-Varnish  { background:#451A03; border-color:#F59E0B; color:#FCD34D; }
+  .fam-Solvent  { background:#450A0A; border-color:#EF4444; color:#FCA5A5; }
+  .fam-Adhesive { background:#1E3A8A; border-color:#3B82F6; color:#93C5FD; }
+  .fam-Coating  { background:#14532D; border-color:#22C55E; color:#86EFAC; }
+  .toast { position:fixed; bottom:32px; left:50%; transform:translateX(-50%); padding:14px 28px; border-radius:8px; font-family:var(--sans); font-size:13px; font-weight:600; z-index:100; pointer-events:none; opacity:0; transition:opacity 0.3s; max-width:500px; text-align:center; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
+  .toast.show { opacity:1; }
+  .toast.ok  { background:var(--primary-dim);  border:1px solid var(--primary); color:var(--primary); }
+  .toast.err { background:var(--red-dim);   border:1px solid var(--red);  color:var(--red); }
+  .toast.warn{ background:var(--amber-dim); border:1px solid var(--amber);color:var(--amber); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">ProdCore.AI <span>Intelligent Scheduling</span></div>
+  <div class="header-divider"></div>
+  <div class="header-meta">PLANT ALPHA — 24H WINDOW — 2025-04-01 06:00 → 06:00</div>
+  <div class="header-kpis">
+    <div class="kpi-chip"><span class="kpi-label">Late orders</span><span class="kpi-value" id="kpi-late">—</span></div>
+    <div class="kpi-chip"><span class="kpi-label">Avg utilisation</span><span class="kpi-value" id="kpi-util">—</span></div>
+    <div class="kpi-chip"><span class="kpi-label">Throughput</span><span class="kpi-value" id="kpi-thru">—</span></div>
+    <div class="kpi-chip"><span class="kpi-label">Changeover</span><span class="kpi-value" id="kpi-co">—</span></div>
+    <div class="kpi-chip"><span class="kpi-label">Inv. alerts</span><span class="kpi-value" id="kpi-inv">—</span></div>
+  </div>
+  <div class="clock" id="clock"></div>
+  <div class="conn-dot" id="conn-dot" title="Agent connection"></div>
+</header>
+<div class="workbench">
+  <aside class="panel-left">
+    <div class="panel-section">
+      <div class="panel-title">Production lines</div>
+      <div class="lines-grid" id="lines-grid">
+        <div class="line-chip"><div class="line-id">— <span class="line-status-dot"></span></div><div class="line-cap">Loading...</div></div>
+      </div>
+    </div>
+    <div class="panel-section" id="disruption-section" style="display:none">
+      <div class="panel-title">Active disruptions</div>
+      <div class="disruption-list" id="disruption-list"></div>
+    </div>
+    <div class="panel-section" style="flex:1;overflow:hidden;display:flex;flex-direction:column;border-bottom:none">
+      <div class="panel-title">Inventory alerts</div>
+      <div class="inv-scroll" id="inv-list"><div style="color:var(--muted);font-size:11px;font-family:var(--mono)">Loading...</div></div>
+    </div>
+  </aside>
+  <main class="panel-center">
+    <div class="scenario-bar" id="scenario-bar">
+      <span style="font-family:var(--sans);font-size:12px;color:var(--muted);font-weight:600">No schedules — run planning to begin</span>
+      <button class="run-btn" id="run-btn" onclick="runPlanning()">▶ RUN PLANNING</button>
+    </div>
+    <div id="view-toggle-bar" style="display:none;padding:10px 20px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0;align-items:center;">
+      <div class="view-toggle">
+        <button class="view-btn active" id="btn-table" onclick="switchView('table')">TABLE</button>
+        <button class="view-btn" id="btn-gantt" onclick="switchView('gantt')">GANTT</button>
+      </div>
+      <span style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-left:12px;font-weight:500">Drag tasks to reassign line or start time</span>
+    </div>
+    <div class="schedule-scroll" id="schedule-area" style="flex:1;overflow:auto;">
+      <div class="empty-state">
+        <div class="empty-icon">◆</div>
+        <div class="empty-label">Awaiting schedule generation</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px">Use the chat panel or RUN PLANNING to begin</div>
+      </div>
+    </div>
+    <div class="gantt-wrap" id="gantt-area" style="display:none;"></div>
+    <div class="util-row" id="util-row"></div>
+  </main>
+  <aside class="panel-right">
+    <div class="chat-header">
+      <div class="chat-title">AI Planning Assistant</div>
+      <div class="agent-badge">AGENT ONLINE</div>
+    </div>
+    <div class="chat-messages" id="chat-messages"></div>
+    <div class="quick-actions">
+      <button class="qa-btn primary" onclick="sendQuick('Run planning session for the next 24 hours')">▶ Run planning</button>
+      <button class="qa-btn danger"  onclick="promptDisruption()">⚠ Machine down</button>
+      <button class="qa-btn"         onclick="sendQuick('Add a rush order for 800 kg of Paint, due in 10 hours')">+ Rush order</button>
+      <button class="qa-btn"         onclick="sendQuick('Explain why this plan was recommended')">? Explain</button>
+      <button class="qa-btn primary" onclick="sendQuick('Approve the recommended plan, go ahead')">✓ Approve</button>
+      <button class="qa-btn"         onclick="exportAndDownload()" title="Export current schedule to CSV">↓ Export</button>
+    </div>
+    <div class="chat-input-wrap">
+      <input type="text" class="chat-input" id="chat-input" placeholder="Ask the planning agent..." onkeydown="if(event.key==='Enter')sendMessage()">
+      <button class="send-btn" id="send-btn" onclick="sendMessage()">SEND</button>
+    </div>
+  </aside>
+</div>
+<script>
+const state = {
+  ws: null, connected: false,
+  schedules: [], activeTab: null,
+  tasks: {}, utils: {}, disruptions: [], maintenance: [],
+};
+
+function updateClock() {
+  document.getElementById('clock').textContent =
+    new Date().toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function connectWS() {
+  const wsUrl = `ws://${location.host}/ws/chat`;
+  state.ws = new WebSocket(wsUrl);
+  state.ws.onopen = () => { state.connected = true; document.getElementById('conn-dot').className = 'conn-dot online'; };
+  state.ws.onclose = () => { state.connected = false; document.getElementById('conn-dot').className = 'conn-dot offline'; setTimeout(connectWS, 3000); };
+  state.ws.onmessage = (e) => { const msg = JSON.parse(e.data); handleServerMsg(msg); };
+}
+
+function handleServerMsg(msg) {
+  removeThinking();
+  switch(msg.type) {
+    case 'connected':      addMsg('system', msg.text); break;
+    case 'thinking':       addThinking(msg.node, msg.text); break;
+    case 'node_complete':  addMsg('system', msg.text, msg.node); break;
+    case 'schedules_ready':
+      state.schedules = msg.schedules;
+      renderScenarioTabs(msg.schedules, msg.best);
+      document.getElementById('view-toggle-bar').style.display = 'flex';
+      if (msg.schedules.length > 0) loadTabTasks(msg.schedules[0].name);
+      break;
+    case 'recommendation':
+      updateKPIs(msg.kpis);
+      addMsg('agent', msg.text);
+      break;
+    case 'disruption_update':
+      state.disruptions = msg.disruptions;
+      renderDisruptions();
+      break;
+    case 'approved':
+      addMsg('success', msg.text);
+      exportAndDownload();
+      break;
+    case 'error': addMsg('error', '⚠ ' + msg.text); break;
+  }
+}
+
+function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const text  = input.value.trim();
+  if (!text || !state.connected) return;
+  addMsg('user', text);
+  state.ws.send(JSON.stringify({ type: 'user_message', text }));
+  input.value = '';
+}
+function sendQuick(text) { document.getElementById('chat-input').value = text; sendMessage(); }
+function promptDisruption() {
+  const line = prompt('Which line is down? (e.g. L03)');
+  const hrs  = prompt('For how many hours?');
+  if (line && hrs) sendQuick(`${line} is down for ${hrs} hours due to a motor failure`);
+}
+
+let thinkingEl = null;
+function addThinking(node, text) {
+  removeThinking();
+  thinkingEl = document.createElement('div');
+  thinkingEl.className = 'msg thinking';
+  thinkingEl.innerHTML = `<div class="spinner"></div><span class="node-tag ${node}">${node.toUpperCase()}</span>${text}`;
+  appendMsg(thinkingEl);
+}
+function removeThinking() { if (thinkingEl) { thinkingEl.remove(); thinkingEl = null; } }
+function addMsg(type, text, node) {
+  const el = document.createElement('div');
+  el.className = `msg ${type}`;
+  if (node) el.innerHTML = `<span class="node-tag ${node}">${node.toUpperCase()}</span><br>`;
+  const textEl = document.createElement('div');
+  textEl.className = 'msg-text';
+  textEl.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  el.appendChild(textEl);
+  appendMsg(el);
+}
+function appendMsg(el) {
+  const box = document.getElementById('chat-messages');
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderScenarioTabs(schedules, best) {
+  const bar = document.getElementById('scenario-bar');
+  bar.innerHTML = '';
+  schedules.forEach((s, i) => {
+    const tab = document.createElement('button');
+    const isBest = s.name === best;
+    tab.className = `scenario-tab ${isBest ? 'best' : ''} ${i===0 ? 'active' : ''}`;
+    tab.innerHTML = `${isBest ? '★ ' : ''}${s.name}<span class="tab-score">${s.score.toFixed(0)}</span>`;
+    tab.onclick = () => switchTab(s.name, tab);
+    bar.appendChild(tab);
+  });
+  const runBtn = document.createElement('button');
+  runBtn.className = 'run-btn'; runBtn.id = 'run-btn';
+  runBtn.textContent = '↺ REPLAN'; runBtn.style.marginLeft = 'auto';
+  runBtn.onclick = runPlanning;
+  bar.appendChild(runBtn);
+}
+
+function switchTab(name, clickedTab) {
+  document.querySelectorAll('.scenario-tab').forEach(t => t.classList.remove('active'));
+  clickedTab.classList.add('active');
+  state.activeTab = name;
+  if (state.tasks[name]) {
+    renderScheduleTable(state.tasks[name], state.utils[name]);
+    if (currentView === 'gantt') renderGantt(state.tasks[name], name);
+  } else loadTabTasks(name);
+}
+
+async function loadTabTasks(name) {
+  state.activeTab = name;
+  const key = name.replace(/ /g, '_').replace(/\+/g, '-');
+  try {
+    const [taskRes, utilRes] = await Promise.all([
+      fetch(`/api/schedule/${key}/tasks`).then(r=>r.json()),
+      fetch(`/api/schedule/${key}/utilization`).then(r=>r.json()),
+    ]);
+    state.tasks[name]  = taskRes.tasks  || [];
+    state.utils[name]  = utilRes.lines  || [];
+    renderScheduleTable(state.tasks[name], state.utils[name]);
+    if (currentView === 'gantt') renderGantt(state.tasks[name], name);
+  } catch(e) { console.warn('loadTabTasks', e); }
+}
+
+function renderScheduleTable(tasks, utils) {
+  const area = document.getElementById('schedule-area');
+  if (!tasks || tasks.length === 0) {
+    area.innerHTML = '<div class="empty-state"><div class="empty-icon">◆</div><div class="empty-label">No tasks in this schedule</div></div>';
+    return;
+  }
+  area.innerHTML = `<table class="schedule-table"><thead><tr>
+    <th>Order</th><th>Line</th><th>Family</th><th>Product</th>
+    <th>Start</th><th>End</th><th>Duration</th>
+    <th>Qty (kg)</th><th>Priority</th><th>C/O (min)</th><th>Status</th>
+  </tr></thead><tbody id="tbl-body"></tbody></table>`;
+  const tbody = document.getElementById('tbl-body');
+  tasks.forEach(t => {
+    const tr = document.createElement('tr');
+    if (t.is_late) tr.className = 'late';
+    tr.innerHTML = `
+      <td>${t.order_id}</td><td><strong>${t.line_id}</strong></td>
+      <td><span class="family-tag">${t.product_family}</span></td><td>${t.product_id}</td>
+      <td>${t.start_time.slice(11)}</td><td>${t.end_time.slice(11)}</td>
+      <td>${t.duration_h.toFixed(1)}h</td><td>${t.qty_kg.toLocaleString()}</td>
+      <td><span class="priority-badge ${t.priority}">${t.priority}</span></td>
+      <td>${t.changeover_min || 0}</td>
+      <td><span class="status-badge ${t.is_late ? 'late' : 'ontime'}">${t.is_late ? 'LATE' : 'ON TIME'}</span></td>`;
+    tbody.appendChild(tr);
+  });
+  renderUtilBar(utils);
+}
+
+function renderUtilBar(utils) {
+  const row = document.getElementById('util-row');
+  if (!utils || utils.length === 0) { row.innerHTML = ''; return; }
+  row.innerHTML = utils.map(u => {
+    const cls = u.utilization_pct > 80 ? 'hi' : u.utilization_pct > 50 ? 'med' : '';
+    return `<div class="util-item">
+      <div class="util-label">${u.line_id}</div>
+      <div class="util-bar-wrap"><div class="util-bar-fill ${cls}" style="width:${u.utilization_pct}%"></div></div>
+      <div class="util-pct">${u.utilization_pct}%</div>
+    </div>`;
+  }).join('');
+}
+
+function updateKPIs(kpis) {
+  if (!kpis) return;
+  const late = kpis.late_orders ?? '—';
+  const lateEl = document.getElementById('kpi-late');
+  lateEl.textContent = `${late} (${kpis.late_orders_pct ?? 0}%)`;
+  lateEl.className   = `kpi-value ${late > 0 ? 'warn' : 'good'}`;
+  const util = document.getElementById('kpi-util');
+  util.textContent = `${kpis.avg_utilization_pct ?? '—'}%`;
+  util.className   = `kpi-value ${kpis.avg_utilization_pct > 70 ? 'good' : ''}`;
+  document.getElementById('kpi-thru').textContent = kpis.throughput_kg ? `${(kpis.throughput_kg/1000).toFixed(1)}t` : '—';
+  document.getElementById('kpi-co').textContent   = kpis.total_changeover_min ? `${kpis.total_changeover_min}m` : '—';
+  const inv = document.getElementById('kpi-inv');
+  inv.textContent = kpis.inventory_alerts ?? '—';
+  inv.className   = `kpi-value ${kpis.inventory_alerts > 0 ? 'warn' : 'good'}`;
+}
+
+async function loadLeftPanel() {
+  const [linesRes, invRes] = await Promise.all([
+    fetch('/api/lines').then(r=>r.json()),
+    fetch('/api/inventory').then(r=>r.json()),
+  ]);
+  const grid = document.getElementById('lines-grid');
+  grid.innerHTML = linesRes.lines.map(l =>
+    `<div class="line-chip available" title="${l.allowed_families}">
+      <div class="line-id">${l.line_id}<span class="line-status-dot"></span></div>
+      <div class="line-cap">${l.capacity_kg_h} kg/h</div>
+    </div>`
+  ).join('');
+  const invList = document.getElementById('inv-list');
+  const alerts = invRes.alerts || [];
+  if (alerts.length === 0) {
+    invList.innerHTML = '<div style="color:var(--primary);font-size:11px;font-weight:600">No alerts — all stock sufficient</div>';
+    return;
+  }
+  invList.innerHTML = alerts.map(a => {
+    const pct = Math.min(100, (a.stock_kg / a.total_demand_kg) * 100);
+    const cls = pct < 30 ? 'critical' : 'warning';
+    const fillCls = pct < 30 ? 'critical-fill' : pct < 60 ? 'low' : '';
+    return `<div class="inv-item ${cls}">
+      <div class="inv-prod">${a.product_id}</div>
+      <div class="inv-detail">Stock: ${a.stock_kg.toFixed(0)} kg / Need: ${a.total_demand_kg.toFixed(0)} kg</div>
+      <div class="inv-bar"><div class="inv-fill ${fillCls}" style="width:${pct.toFixed(0)}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderDisruptions() {
+  const sec  = document.getElementById('disruption-section');
+  const list = document.getElementById('disruption-list');
+  if (state.disruptions.length === 0) { sec.style.display = 'none'; return; }
+  sec.style.display = 'block';
+  list.innerHTML = state.disruptions.map(d => `<div class="disruption-tag">${d.impact || d.type}</div>`).join('');
+}
+
+async function runPlanning() {
+  const btn = document.getElementById('run-btn');
+  if (btn) btn.disabled = true;
+  sendQuick('Run planning session for the next 24 hours');
+  setTimeout(() => { if (btn) btn.disabled = false; }, 5000);
+}
+
+let currentView = 'table';
+function switchView(v) {
+  currentView = v;
+  document.getElementById('schedule-area').style.display = v === 'table' ? 'block' : 'none';
+  document.getElementById('gantt-area').style.display    = v === 'gantt'  ? 'block' : 'none';
+  document.getElementById('btn-table').classList.toggle('active', v === 'table');
+  document.getElementById('btn-gantt').classList.toggle('active', v === 'gantt');
+  if (v === 'gantt' && state.activeTab) renderGantt(state.tasks[state.activeTab] || [], state.activeTab);
+  if (v === 'table' && state.activeTab) renderScheduleTable(state.tasks[state.activeTab] || [], state.utils[state.activeTab] || []);
+}
+
+const GANTT_START_H = 6;
+const GANTT_HOURS   = 24;
+const LINES_ORDER   = ['L01','L02','L03','L04','L05','L06','L07','L08'];
+
+function timeToOffset(timeStr) {
+  const [d, t] = timeStr.split(' ');
+  const [h, m] = t.split(':').map(Number);
+  let totalMins = (h * 60 + m) - (GANTT_START_H * 60);
+  if (totalMins < 0) totalMins += 1440;
+  return totalMins / (GANTT_HOURS * 60);
+}
+
+function renderGantt(tasks, strategy) {
+  const area = document.getElementById('gantt-area');
+  const tasksByLine = {};
+  LINES_ORDER.forEach(l => tasksByLine[l] = []);
+  tasks.forEach(t => { if (tasksByLine[t.line_id]) tasksByLine[t.line_id].push(t); });
+  const ticks = [];
+  for (let h = GANTT_START_H; h <= GANTT_START_H + GANTT_HOURS; h += 3) {
+    ticks.push(`${(h % 24).toString().padStart(2,'0')}:00`);
+  }
+  area.innerHTML = `<div class="gantt-container" id="gantt-main">
+    <div class="gantt-header">${ticks.map(t => `<div class="gantt-tick">${t}</div>`).join('')}</div>
+    ${LINES_ORDER.map(lineId => `
+      <div class="gantt-row">
+        <div class="gantt-label">${lineId}</div>
+        <div class="gantt-lane" id="lane-${lineId}" data-line="${lineId}"
+             ondragover="onLaneDragOver(event)" ondragleave="onLaneDragLeave(event)"
+             ondrop="onLaneDrop(event, '${lineId}', '${strategy}')">
+        </div>
+      </div>`).join('')}
+  </div>`;
+  (state.maintenance || []).forEach(m => {
+    const lane = document.getElementById('lane-' + m.line_id);
+    if (!lane) return;
+    const left  = timeToOffset(m.start_time.replace('T',' ')) * 100;
+    const right = timeToOffset(m.end_time.replace('T',' '))   * 100;
+    const el = document.createElement('div');
+    el.className = 'gantt-maint';
+    el.style.cssText = `left:${left}%;width:${Math.max(right-left,0.5)}%;`;
+    el.title = m.type;
+    lane.appendChild(el);
+  });
+  tasks.forEach(task => {
+    const lane = document.getElementById('lane-' + task.line_id);
+    if (!lane) return;
+    const left = timeToOffset(task.start_time) * 100;
+    const w    = Math.max(timeToOffset(task.end_time) * 100 - left, 0.5);
+    const el   = document.createElement('div');
+    el.className = `gantt-task fam-${task.product_family}${task.is_late ? ' late' : ''}`;
+    el.style.cssText = `left:${left}%;width:${w}%;`;
+    el.draggable = true;
+    el.dataset.task = JSON.stringify(task);
+    el.title = `${task.order_id} | ${task.product_family} | ${task.qty_kg.toLocaleString()} kg\n${task.start_time.slice(11)} → ${task.end_time.slice(11)}${task.is_late ? ' ⚠ LATE' : ''}`;
+    el.innerHTML = `<span class="gantt-task-label">${task.order_id}</span>`;
+    el.addEventListener('dragstart', onTaskDragStart);
+    el.addEventListener('dragend',   onTaskDragEnd);
+    lane.appendChild(el);
+  });
+}
+
+let dragTask = null;
+let dragOffsetPct = 0;
+
+function onTaskDragStart(e) {
+  dragTask = JSON.parse(e.target.dataset.task);
+  e.target.classList.add('dragging');
+  const lane = e.target.closest('.gantt-lane');
+  const rect = lane.getBoundingClientRect();
+  dragOffsetPct = (e.clientX - rect.left) / rect.width - timeToOffset(dragTask.start_time);
+  e.dataTransfer.effectAllowed = 'move';
+}
+function onTaskDragEnd(e) {
+  e.target.classList.remove('dragging');
+  document.querySelectorAll('.gantt-lane').forEach(l => l.classList.remove('drag-over', 'drag-invalid'));
+}
+function onLaneDragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; e.currentTarget.classList.add('drag-over'); }
+function onLaneDragLeave(e) { e.currentTarget.classList.remove('drag-over', 'drag-invalid'); }
+
+async function onLaneDrop(e, newLineId, strategy) {
+  e.preventDefault();
+  const lane = e.currentTarget;
+  lane.classList.remove('drag-over');
+  if (!dragTask) return;
+  const rect     = lane.getBoundingClientRect();
+  const dropPct  = Math.max(0, Math.min((e.clientX - rect.left) / rect.width - dragOffsetPct, 0.95));
+  const snapMins = Math.round(dropPct * GANTT_HOURS * 60 / 30) * 30;
+  const absH     = Math.floor((GANTT_START_H * 60 + snapMins) / 60) % 24;
+  const absM     = (GANTT_START_H * 60 + snapMins) % 60;
+  const newStart = `2025-04-01 ${absH.toString().padStart(2,'0')}:${absM.toString().padStart(2,'0')}`;
+  showToast('Validating move...', 'warn');
+  try {
+    const res  = await fetch('/api/schedule/manual_override', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ strategy, order_id: dragTask.order_id, new_line_id: newLineId, new_start_time: newStart })
+    });
+    let data;
+    try { data = await res.json(); } catch(_) { data = {}; }
+    console.log('[override]', res.status, data);
+    const getReason = (d) => {
+      if (d.reason) return d.reason;
+      if (d.detail && typeof d.detail === 'string') return d.detail;
+      if (d.detail && Array.isArray(d.detail)) return d.detail.map(e => e.msg || JSON.stringify(e)).join('; ');
+      if (!res.ok) return `Server error ${res.status}`;
+      return 'Constraint violated — check product family and inventory';
+    };
+    if (!res.ok || data.valid === false) {
+      lane.classList.add('drag-invalid');
+      setTimeout(() => lane.classList.remove('drag-invalid'), 1400);
+      showToast(`Move rejected: ${getReason(data)}`, 'err');
+      dragTask = null;
+      return;
+    }
+    const tasks = state.tasks[strategy] || [];
+    const idx   = tasks.findIndex(t => t.order_id === dragTask.order_id);
+    if (idx !== -1) {
+      tasks[idx] = { ...tasks[idx], line_id: newLineId, start_time: data.new_start_time,
+        end_time: data.new_end_time, duration_h: data.duration_h, is_late: data.is_late, lateness_min: data.lateness_min };
+      state.tasks[strategy] = tasks;
+    }
+    const warnings = data.warnings || [];
+    showToast(warnings.length ? `Moved to ${newLineId} at ${newStart} — warning: ${warnings[0]}` : `Moved ${dragTask.order_id} to ${newLineId} at ${newStart}`, warnings.length ? 'warn' : 'ok');
+    renderGantt(state.tasks[strategy], strategy);
+    renderScheduleTable(state.tasks[strategy], state.utils[strategy] || []);
+  } catch(err) {
+    showToast(`Error: ${err.message || 'Unknown error'}`, 'err');
+  }
+  dragTask = null;
+}
+
+async function exportAndDownload() {
+  const strategy = state.activeTab;
+  const tasks    = strategy ? (state.tasks[strategy] || []) : [];
+  if (!tasks.length) { showToast('No tasks to export — run planning first', 'warn'); return; }
+  try {
+    const res  = await fetch('/api/schedule/export', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ strategy: strategy || 'approved', tasks, approved: true })
+    });
+    const data = await res.json();
+    if (data.error) { showToast('Export failed: ' + data.error, 'err'); return; }
+    const link = document.createElement('a');
+    link.href = `/api/exports/${data.filename}`; link.download = data.filename;
+    document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    showToast(`Exported: ${data.filename} — ${data.rows} tasks, ${(data.throughput/1000).toFixed(1)}t, ${data.late} late`, 'ok');
+  } catch(err) { showToast('Export error: ' + err.message, 'err'); }
+}
+
+let toastTimer = null;
+function showToast(msg, type = 'ok') {
+  let el = document.getElementById('toast');
+  if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
+  el.textContent = msg;
+  el.className = `toast ${type} show`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+fetch('/api/maintenance').then(r=>r.json()).then(d=>{ state.maintenance = d; });
+loadLeftPanel();
+connectWS();
+</script>
+</body>
+</html>

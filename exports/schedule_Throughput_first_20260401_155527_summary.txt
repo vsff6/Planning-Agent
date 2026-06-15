@@ -1,0 +1,6 @@
+APPROVED SCHEDULE — Throughput first
+Exported : 2026-04-01 15:55
+Orders   : 26
+Late     : 2 (7.7%)
+Throughput: 42,023 kg
+Changeover: 785 min

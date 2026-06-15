@@ -1,0 +1,13 @@
+product_id,description,family,unit,rate_kg_h
+P001,Red Paint A,Paint,kg,800
+P002,Blue Paint B,Paint,kg,750
+P003,Green Paint C,Paint,kg,700
+P004,White Primer X,Primer,kg,900
+P005,Grey Primer Y,Primer,kg,850
+P006,Varnish Clear,Varnish,kg,600
+P007,Varnish Matte,Varnish,kg,580
+P008,Solvent Base S1,Solvent,kg,1100
+P009,Solvent Base S2,Solvent,kg,1050
+P010,Adhesive Type A,Adhesive,kg,400
+P011,Adhesive Type B,Adhesive,kg,380
+P012,Coating UV1,Coating,kg,650

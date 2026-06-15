@@ -1,0 +1,9 @@
+line_id,description,capacity_kg_h,allowed_families,efficiency_pct
+L01,Production Line 01,800,Coating|Varnish|Primer,0.85
+L02,Production Line 02,800,Coating|Adhesive|Paint|Varnish|Primer,0.82
+L03,Production Line 03,800,Primer|Adhesive|Paint,0.9
+L04,Production Line 04,1100,Solvent|Adhesive|Varnish,0.94
+L05,Production Line 05,800,Coating|Solvent|Varnish,0.86
+L06,Production Line 06,900,Paint|Coating|Solvent|Adhesive,0.87
+L07,Production Line 07,1000,Varnish|Paint|Solvent|Coating|Adhesive,0.97
+L08,Production Line 08,1100,Adhesive|Varnish|Coating,0.91

@@ -1,0 +1,13 @@
+material_id,product_id,description,stock_kg,reorder_point_kg,lead_time_h
+M001,P001,Raw material for Red Paint A,2103.1,580.7,2
+M002,P002,Raw material for Blue Paint B,1734.8,301.5,8
+M003,P003,Raw material for Green Paint C,2489.0,848.8,8
+M004,P004,Raw material for White Primer X,2639.4,787.6,8
+M005,P005,Raw material for Grey Primer Y,1661.0,507.7,2
+M006,P006,Raw material for Varnish Clear,4843.9,679.5,6
+M007,P007,Raw material for Varnish Matte,928.7,708.9,4
+M008,P008,Raw material for Solvent Base S1,926.6,655.5,4
+M009,P009,Raw material for Solvent Base S2,1013.9,347.6,4
+M010,P010,Raw material for Adhesive Type A,3528.3,959.1,4
+M011,P011,Raw material for Adhesive Type B,4841.9,327.8,2
+M012,P012,Raw material for Coating UV1,3644.2,708.6,6
